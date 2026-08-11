@@ -170,8 +170,9 @@ bool CommandLineParser::parse(const std::vector<std::string>& args) {
                 return false;
             }
 
-            // Store the option value
-            option_values_[option_name].push_back(option_value);
+            // Store under the primary (canonical) name so isSet("--window") works
+            // whether the user passed --window or the short alias -w.
+            option_values_[option->getName()].push_back(option_value);
 
             // Call callback if registered
             auto callback = callbacks_.find(option_name);
@@ -188,11 +189,11 @@ bool CommandLineParser::parse(const std::vector<std::string>& args) {
 }
 
 bool CommandLineParser::isSet(const std::string& name) const {
-    return option_values_.find(name) != option_values_.end();
+    return option_values_.find(canonicalOptionName(name)) != option_values_.end();
 }
 
 std::string CommandLineParser::value(const std::string& name) const {
-    auto it = option_values_.find(name);
+    auto it = option_values_.find(canonicalOptionName(name));
     if (it != option_values_.end() && !it->second.empty()) {
         return it->second[0];
     }
@@ -207,7 +208,7 @@ std::string CommandLineParser::value(const std::string& name) const {
 }
 
 std::vector<std::string> CommandLineParser::values(const std::string& name) const {
-    auto it = option_values_.find(name);
+    auto it = option_values_.find(canonicalOptionName(name));
     if (it != option_values_.end()) {
         return it->second;
     }
@@ -272,6 +273,14 @@ const CommandLineOption* CommandLineParser::findOption(const std::string& name) 
         }
     }
     return nullptr;
+}
+
+std::string CommandLineParser::canonicalOptionName(const std::string& name) const {
+    const CommandLineOption* option = findOption(name);
+    if (option && !option->getName().empty()) {
+        return option->getName();
+    }
+    return name;
 }
 
 std::string CommandLineParser::generateHelpText() const {

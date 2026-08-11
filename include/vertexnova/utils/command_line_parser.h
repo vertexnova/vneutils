@@ -162,21 +162,21 @@ public:
 
     /**
      * @brief Check if an option was specified.
-     * @param name Option name
+     * @param name Canonical option name or any registered alias (e.g. "--window" or "-w")
      * @return true if the option was found
      */
     bool isSet(const std::string& name) const;
 
     /**
      * @brief Get the value of an option.
-     * @param name Option name
+     * @param name Canonical option name or any registered alias (e.g. "--window" or "-w")
      * @return The value of the option, or empty string if not found
      */
     std::string value(const std::string& name) const;
 
     /**
      * @brief Get all values for an option.
-     * @param name Option name
+     * @param name Canonical option name or any registered alias
      * @return Vector of all values for the option
      */
     std::vector<std::string> values(const std::string& name) const;
@@ -224,6 +224,7 @@ public:
 
 private:
     const CommandLineOption* findOption(const std::string& name) const;
+    std::string canonicalOptionName(const std::string& name) const;
     std::string generateHelpText() const;
     void setError(const std::string& message);
 

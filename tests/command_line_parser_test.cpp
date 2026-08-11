@@ -407,6 +407,74 @@ TEST(CommandLineParserStandaloneTest, PositionalArgumentsRef) {
     EXPECT_EQ(positional[2], "arg3");
 }
 
+TEST(CommandLineParserStandaloneTest, ShortAliasNormalizesToCanonicalName) {
+    CommandLineParser parser("Test", "1.0.0");
+    parser.addOption(CommandLineOption(
+        std::vector<std::string>{"--window", "-w"},
+        "Window size",
+        "size"));
+    parser.addOption(CommandLineOption(
+        std::vector<std::string>{"--backend", "-b"},
+        "Graphics backend",
+        "backend"));
+
+    std::vector<std::string> args = {"program", "-w", "1920x1080", "-b", "metal"};
+    EXPECT_TRUE(parser.parse(args));
+
+    EXPECT_TRUE(parser.isSet("--window"));
+    EXPECT_TRUE(parser.isSet("-w"));
+    EXPECT_EQ(parser.value("--window"), "1920x1080");
+    EXPECT_EQ(parser.value("-w"), "1920x1080");
+
+    EXPECT_TRUE(parser.isSet("--backend"));
+    EXPECT_TRUE(parser.isSet("-b"));
+    EXPECT_EQ(parser.value("--backend"), "metal");
+    EXPECT_EQ(parser.value("-b"), "metal");
+
+    auto window_vals = parser.values("--window");
+    EXPECT_EQ(window_vals.size(), 1);
+    EXPECT_EQ(window_vals[0], "1920x1080");
+}
+
+TEST(CommandLineParserStandaloneTest, LongOptionCanonicalLookup) {
+    CommandLineParser parser("Test", "1.0.0");
+    parser.addOption(CommandLineOption(
+        std::vector<std::string>{"--window", "-w"},
+        "Window size",
+        "size"));
+    parser.addOption(CommandLineOption(
+        std::vector<std::string>{"--backend", "-b"},
+        "Graphics backend",
+        "backend"));
+
+    std::vector<std::string> args = {"program", "--window", "1280x720", "--backend", "vulkan"};
+    EXPECT_TRUE(parser.parse(args));
+
+    EXPECT_TRUE(parser.isSet("--window"));
+    EXPECT_TRUE(parser.isSet("-w"));
+    EXPECT_EQ(parser.value("--window"), "1280x720");
+    EXPECT_EQ(parser.value("-w"), "1280x720");
+
+    EXPECT_TRUE(parser.isSet("--backend"));
+    EXPECT_TRUE(parser.isSet("-b"));
+    EXPECT_EQ(parser.value("--backend"), "vulkan");
+    EXPECT_EQ(parser.value("-b"), "vulkan");
+}
+
+TEST(CommandLineParserStandaloneTest, ShortAliasEqualsFormNormalizesToCanonicalName) {
+    CommandLineParser parser("Test", "1.0.0");
+    parser.addOption(CommandLineOption(
+        std::vector<std::string>{"--window", "-w"},
+        "Window size",
+        "size"));
+
+    std::vector<std::string> args = {"program", "-w=800x600"};
+    EXPECT_TRUE(parser.parse(args));
+
+    EXPECT_TRUE(parser.isSet("--window"));
+    EXPECT_EQ(parser.value("--window"), "800x600");
+}
+
 TEST(CommandLineParserStandaloneTest, SlashOptionPrefix) {
     CommandLineParser parser("Test", "1.0.0");
     parser.addOption(CommandLineOption("/debug", "Enable debug mode"));
